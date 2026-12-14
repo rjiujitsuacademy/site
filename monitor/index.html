@@ -3,152 +3,248 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<!-- Cache: sempre busca versão nova -->
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
 <title>RAION - Monitor</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
-  html,body{width:100%;height:100%;background:#000;overflow:hidden;cursor:none;font-family:Arial,Helvetica,sans-serif}
-  #stage{position:fixed;inset:0;background:#000;overflow:hidden}
-  .slide{position:absolute;inset:0;opacity:0;transform:scale(1.0);transition:opacity .8s ease;pointer-events:none}
-  .slide.active{opacity:1;z-index:2;animation:kenburns 10s linear forwards}
-  .slide img{width:100%;height:100%;object-fit:cover;display:block}
-  @keyframes kenburns{from{transform:scale(1)}to{transform:scale(1.06)}}
-  /* Varredura tecnológica */
-  #wipe{position:absolute;top:0;bottom:0;left:-30%;width:22%;background:linear-gradient(90deg,transparent,rgba(0,191,255,.0) 20%,rgba(0,191,255,.85) 50%,#fff 52%,rgba(0,191,255,.85) 55%,transparent);filter:blur(1px);opacity:0;z-index:10;pointer-events:none;transform:skewX(-12deg)}
-  #wipe.run{animation:wipe 0.9s ease forwards}
-  @keyframes wipe{0%{left:-30%;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:130%;opacity:0}}
-  /* Scanlines / glitch rápido */
-  #scan{position:absolute;inset:0;z-index:11;pointer-events:none;opacity:0;background:repeating-linear-gradient(0deg,rgba(0,191,255,.18) 0 1px,transparent 1px 3px);mix-blend-mode:screen}
-  #scan.run{animation:scan .9s steps(12) forwards}
-  @keyframes scan{0%{opacity:.9}100%{opacity:0}}
-  /* Barra de progresso 10s */
-  #progressWrap{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.12);z-index:20}
-  #progress{height:100%;width:0%;background:linear-gradient(90deg,#00BFFF,#fff,#00BFFF);box-shadow:0 0 12px #00BFFF}
-  /* Pontinhos - bem discretos, quase invisíveis, aparecem no hover da parte de baixo */
-  #dots{position:absolute;bottom:14px;right:16px;display:flex;gap:8px;z-index:21;opacity:0;transition:opacity .3s}
-  body:hover #dots{opacity:.55}
-  .dot{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.5);border:1px solid #00BFFF;cursor:pointer}
-  .dot.on{background:#00BFFF;box-shadow:0 0 8px #00BFFF}
-  /* ===== CANTOS INVISÍVEIS - SÓ APARECEM NO HOVER ===== */
-  .corner{position:fixed;top:0;width:10vw;height:10vh;min-width:90px;min-height:70px;z-index:100;display:flex;align-items:center;justify-content:center;text-align:center;opacity:0;transition:opacity .25s ease,background .25s ease;background:rgba(0,0,0,0);border:1px solid transparent;cursor:pointer}
-  .corner span{color:#fff;font-size:13px;line-height:1.3;padding:8px 10px;opacity:0;transition:opacity .25s ease;text-shadow:0 1px 4px #000}
-  .corner:hover{opacity:1;background:rgba(0,0,0,.38);border-color:rgba(0,191,255,.55)}
-  .corner:hover span{opacity:1}
-  #cornerLeft{left:0}
-  #cornerRight{right:0}
-  @media (max-width:1024px){.corner span{font-size:12px}}
+  html,body{width:100%;height:100%;background:#000;overflow:hidden;font-family:Arial,Helvetica,sans-serif}
+  #stage{position:fixed;inset:0;background:#000;cursor:pointer}
+  .slide{position:absolute;inset:0;opacity:0;transition:opacity 1s ease;overflow:hidden}
+  .slide.active{opacity:1;z-index:2}
+  .slide img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1);transition:transform 10s linear}
+  .slide.active img{transform:scale(1.06)}
+  /* efeito tecnológico */
+  .scan{position:absolute;inset:0;pointer-events:none;z-index:5;
+    background:linear-gradient(180deg,transparent 0%,rgba(0,180,255,.08) 50%,transparent 100%);
+    background-size:100% 200%;animation:scan 4s linear infinite;opacity:.6}
+  @keyframes scan{0%{background-position:0 -100%}100%{background-position:0 100%}}
+  .corner{position:absolute;width:42px;height:42px;border:2px solid rgba(0,180,255,.9);z-index:6;pointer-events:none}
+  .c-tl{top:14px;left:14px;border-right:0;border-bottom:0}
+  .c-tr{top:14px;right:14px;border-left:0;border-bottom:0}
+  .c-bl{bottom:14px;left:14px;border-right:0;border-top:0}
+  .c-br{bottom:14px;right:14px;border-left:0;border-top:0}
+  #hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:20;
+    background:rgba(0,0,0,.65);color:#fff;padding:10px 18px;border-radius:999px;
+    font-size:14px;letter-spacing:.3px;border:1px solid rgba(0,180,255,.6);
+    opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+  body:hover #hint{opacity:1}
+  #counter{position:fixed;right:18px;bottom:18px;z-index:20;background:rgba(0,0,0,.6);color:#fff;
+    padding:8px 12px;border-radius:999px;font-size:13px;border:1px solid rgba(255,255,255,.25)}
+  #dots{position:fixed;left:50%;bottom:58px;transform:translateX(-50%);z-index:20;display:flex;gap:8px}
+  #dots button{width:10px;height:10px;border-radius:50%;border:0;background:rgba(255,255,255,.4);cursor:pointer;padding:0}
+  #dots button.on{background:#00b4ff;box-shadow:0 0 10px #00b4ff}
+  #status{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;color:#fff;text-align:center;
+    padding:24px;max-width:90%;display:none}
+  #status b{color:#00b4ff}
+  #status small{display:block;margin-top:10px;opacity:.7;line-height:1.5}
 </style>
 </head>
 <body>
-<div id="stage">
-  <!-- Slides são montados pelo JS a partir do array SLIDES -->
-  <div id="wipe"></div>
-  <div id="scan"></div>
-  <div id="progressWrap"><div id="progress"></div></div>
-  <div id="dots"></div>
-</div>
 
-<!-- CANTO ESQUERDO: entrar em tela cheia | CANTO DIREITO: sair -->
-<div id="cornerLeft" class="corner" title="Entrar em tela cheia"><span>clique para tela cheia</span></div>
-<div id="cornerRight" class="corner" title="Sair da tela cheia"><span>clique para sair da tela cheia</span></div>
+<div id="stage">
+  <div class="corner c-tl"></div><div class="corner c-tr"></div>
+  <div class="corner c-bl"></div><div class="corner c-br"></div>
+  <div class="scan"></div>
+</div>
+<div id="hint">clique para tela cheia</div>
+<div id="counter">— / —</div>
+<div id="dots"></div>
+<div id="status"><div id="statusText">Carregando slides…</div><small id="statusHint"></small></div>
 
 <script>
-/*
-  ============================================================
-  PARA ADICIONAR NOVOS SLIDES / AVISOS NO FUTURO:
-  1. Coloque a nova imagem dentro da pasta images/
-     Ex: images/5.jpg
-  2. Copie uma linha abaixo e mude o número:
-     { src: 'images/5.jpg' },
-  3. Suba a imagem + este arquivo para o GitHub.
-  4. Recarregue a página na academia - o cache já é ignorado.
-  ============================================================
+/* ================= CONFIGURE AQUI =================
+   Troque só se mudar o repositório / pasta.
+   Seu site hoje: https://rjiujitsuacademy.com/monitor/
+   No GitHub: rjiujitsuacademy/site -> pasta monitor/imagens
+   O monitor/index.html fica DENTRO de monitor/, então a pasta
+   relativa dele é só "imagens".
 */
-const SLIDES = [
-  { src: 'images/1.jpg' },
-  { src: 'images/2.jpg' },
-  { src: 'images/3.jpg' },
-  { src: 'images/4.jpg' },
-];
-const TEMPO_SLIDE = 10000; // 10 segundos
+const CONFIG = {
+  owner: "rjiujitsuacademy",
+  repo: "site",
+  branch: "main",
+  // Caminho no GitHub (a partir da raiz do repo)
+  githubPath: "monitor/imagens",
+  // Caminho relativo para o navegador (a partir de monitor/index.html)
+  localFolder: "imagens",
+  // Pasta alternativa se você usar "images" em vez de "imagens"
+  altLocalFolder: "images",
+  altGithubPath: "monitor/images",
+  intervalMs: 10000,          // 10s por slide
+  refreshListMs: 60000,       // recheca novos .jpg a cada 60s sem precisar recarregar
+  maxProbe: 100               // só usado se a API do GitHub falhar
+};
+
 const stage = document.getElementById('stage');
-const wipe = document.getElementById('wipe');
-const scan = document.getElementById('scan');
-const progress = document.getElementById('progress');
+const hint = document.getElementById('hint');
+const counter = document.getElementById('counter');
 const dotsEl = document.getElementById('dots');
-let atual = 0, timer = null, progressTimer = null, startTime = 0;
+const statusEl = document.getElementById('status');
+const statusText = document.getElementById('statusText');
+const statusHint = document.getElementById('statusHint');
 
-// Monta os slides - com cache-buster para sempre pegar imagem nova
-SLIDES.forEach((s, i) => {
-  const d = document.createElement('div');
-  d.className = 'slide' + (i === 0 ? ' active' : '');
-  const img = document.createElement('img');
-  // ?v=timestamp = ignora cache antigo
-  img.src = s.src + '?v=' + Date.now();
-  img.alt = '';
-  // Pré-carrega sem cache
-  fetch(s.src, { cache: 'no-store' }).catch(()=>{});
-  d.appendChild(img);
-  stage.insertBefore(d, wipe);
-  const dot = document.createElement('div');
-  dot.className = 'dot' + (i === 0 ? ' on' : '');
-  dot.onclick = (e) => { e.stopPropagation(); irPara(i); };
-  dotsEl.appendChild(dot);
+let slides = []; // {name, url}
+let current = 0;
+let timer = null;
+let slideEls = [];
+
+function showStatus(text, hintText){
+  statusText.innerHTML = text;
+  statusHint.innerHTML = hintText || "";
+  statusEl.style.display = "block";
+}
+function hideStatus(){ statusEl.style.display = "none"; }
+
+function isJpg(name){
+  return /\.jpe?g$/i.test(name);
+}
+function sortNatural(a,b){
+  return a.name.localeCompare(b.name, 'pt-BR', {numeric:true, sensitivity:'base'});
+}
+function withCache(url){
+  const sep = url.includes('?') ? '&' : '?';
+  return url + sep + 'v=' + Date.now();
+}
+
+async function listViaGithubAPI(){
+  const urls = [
+    `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${CONFIG.githubPath}?ref=${CONFIG.branch}`,
+    `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${CONFIG.altGithubPath}?ref=${CONFIG.branch}`
+  ];
+  for(const apiUrl of urls){
+    try{
+      const res = await fetch(apiUrl);
+      if(!res.ok) continue;
+      const data = await res.json();
+      if(!Array.isArray(data)) continue;
+      const items = data.filter(f => f.type === 'file' && isJpg(f.name))
+        .map(f => ({ name: f.name, url: f.download_url }));
+      if(items.length) return { items, folder: apiUrl.includes(CONFIG.githubPath) ? CONFIG.localFolder : CONFIG.altLocalFolder };
+    }catch(e){ /* tenta próxima */ }
+  }
+  return { items: [], folder: CONFIG.localFolder };
+}
+
+// Fallback: tenta imagens/01.jpg, 02.jpg... até falhar várias vezes.
+// Serve se a API estiver fora do ar ou com limite.
+function probeImage(url){
+  return new Promise(resolve=>{
+    const img = new Image();
+    img.onload = ()=>resolve(true);
+    img.onerror = ()=>resolve(false);
+    img.src = url;
+  });
+}
+async function listViaProbe(){
+  const found = [];
+  let consecutiveMiss = 0;
+  for(let i=1; i<=CONFIG.maxProbe; i++){
+    const num2 = String(i).padStart(2,'0');
+    const candidates = [
+      `${CONFIG.localFolder}/${num2}.jpg`,
+      `${CONFIG.localFolder}/${i}.jpg`,
+      `${CONFIG.altLocalFolder}/${num2}.jpg`
+    ];
+    let ok = false;
+    for(const c of candidates){
+      // testa sem cache para não confundir
+      if(await probeImage(c + '?probe=' + Date.now())){
+        found.push({ name: c.split('/').pop(), url: c });
+        ok = true; break;
+      }
+    }
+    if(!ok){
+      consecutiveMiss++;
+      if(consecutiveMiss >= 5 && found.length) break;
+    } else consecutiveMiss = 0;
+  }
+  return found;
+}
+
+function buildSlides(){
+  // limpa
+  slideEls.forEach(el=>el.remove());
+  slideEls = []; dotsEl.innerHTML = "";
+  slides.forEach((s, idx)=>{
+    const div = document.createElement('div');
+    div.className = 'slide' + (idx===0 ? ' active' : '');
+    const img = document.createElement('img');
+    img.src = withCache(s.url);
+    img.alt = s.name;
+    img.draggable = false;
+    div.appendChild(img);
+    stage.appendChild(div);
+    slideEls.push(div);
+
+    const d = document.createElement('button');
+    d.setAttribute('aria-label', 'Ir para slide ' + (idx+1));
+    if(idx===0) d.classList.add('on');
+    d.onclick = (e)=>{ e.stopPropagation(); goTo(idx); resetTimer(); };
+    dotsEl.appendChild(d);
+  });
+  updateCounter();
+  hideStatus();
+  if(slides.length===0){
+    showStatus('Nenhum .jpg encontrado em <b>monitor/imagens</b>',
+      'Coloque arquivos .jpg na pasta <b>monitor/imagens</b> no GitHub e aguarde até 60s.<br>Ex.: 01.jpg, 02.jpg, 03.jpg — a ordem alfabética define a ordem do carrossel.<br>Evite .webp / .png: só .jpg entra automaticamente.');
+  }
+}
+
+function updateCounter(){
+  counter.textContent = slides.length ? `${current+1} / ${slides.length}` : '— / —';
+}
+function goTo(i){
+  if(!slides.length) return;
+  slideEls[current]?.classList.remove('active');
+  dotsEl.children[current]?.classList.remove('on');
+  current = (i + slides.length) % slides.length;
+  slideEls[current]?.classList.add('active');
+  dotsEl.children[current]?.classList.add('on');
+  updateCounter();
+}
+function next(){ goTo(current+1); }
+function resetTimer(){
+  if(timer) clearInterval(timer);
+  timer = setInterval(next, CONFIG.intervalMs);
+}
+
+async function refreshList(first=false){
+  let { items } = await listViaGithubAPI();
+  if(!items.length){
+    // só usa probe se API não retornou nada
+    items = await listViaProbe();
+  }
+  items.sort(sortNatural);
+  const key = items.map(x=>x.name).join('|');
+  const oldKey = slides.map(x=>x.name).join('|');
+  if(key === oldKey && !first) return; // nada mudou
+  const keepIndex = Math.min(current, Math.max(0, items.length-1));
+  slides = items;
+  current = first ? 0 : keepIndex;
+  buildSlides();
+  resetTimer();
+}
+
+// Fullscreen
+function isFull(){ return !!document.fullscreenElement; }
+function updateHint(){ hint.textContent = isFull() ? 'clique para sair da tela cheia' : 'clique para tela cheia'; }
+document.addEventListener('fullscreenchange', updateHint);
+stage.addEventListener('click', async ()=>{
+  try{
+    if(!isFull()) await document.documentElement.requestFullscreen();
+    else await document.exitFullscreen();
+  }catch(e){}
+  updateHint();
 });
-const slides = document.querySelectorAll('.slide');
-const dots = document.querySelectorAll('.dot');
-
-function mostrar(i){
-  slides.forEach((el, k) => el.classList.toggle('active', k === i));
-  dots.forEach((el, k) => el.classList.toggle('on', k === i));
-  // Efeito tecnológico
-  wipe.classList.remove('run'); scan.classList.remove('run');
-  void wipe.offsetWidth; void scan.offsetWidth;
-  wipe.classList.add('run'); scan.classList.add('run');
-}
-function irPara(i){
-  atual = i; mostrar(atual); reiniciar();
-}
-function proximo(){
-  atual = (atual + 1) % SLIDES.length;
-  mostrar(atual); reiniciar();
-}
-function reiniciar(){
-  clearInterval(timer); clearInterval(progressTimer);
-  startTime = Date.now();
-  progress.style.width = '0%';
-  progressTimer = setInterval(() => {
-    const p = Math.min(100, ((Date.now() - startTime) / TEMPO_SLIDE) * 100);
-    progress.style.width = p + '%';
-  }, 100);
-  timer = setTimeout(proximo, TEMPO_SLIDE);
-}
-
-// Tela cheia
-function entrarFullscreen(){
-  const el = document.documentElement;
-  if (document.fullscreenElement) return;
-  if (el.requestFullscreen) el.requestFullscreen().catch(()=>{});
-  else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
-}
-function sairFullscreen(){
-  if (document.exitFullscreen) document.exitFullscreen().catch(()=>{});
-}
-document.getElementById('cornerLeft').addEventListener('click', entrarFullscreen);
-document.getElementById('cornerRight').addEventListener('click', sairFullscreen);
-// Tenta entrar sozinho ao carregar. Se o navegador bloquear, NÃO mostra nada - é só passar o mouse no canto esquerdo.
-window.addEventListener('load', () => { setTimeout(entrarFullscreen, 300); });
-// Cursor some após 3s parado
-let hideCursor;
-document.addEventListener('mousemove', () => {
-  document.body.style.cursor = 'auto';
-  clearTimeout(hideCursor);
-  hideCursor = setTimeout(() => { document.body.style.cursor = 'none'; }, 3000);
+// Tenta fullscreen ao carregar (navegador pode bloquear — aí basta 1 clique)
+window.addEventListener('load', ()=>{ updateHint(); });
+document.addEventListener('keydown', e=>{
+  if(e.key === 'ArrowRight'){ next(); resetTimer(); }
+  if(e.key === 'ArrowLeft'){ goTo(current-1); resetTimer(); }
 });
-reiniciar();
+
+// Start + auto-refresh da lista
+refreshList(true);
+setInterval(()=>refreshList(false), CONFIG.refreshListMs);
 </script>
 </body>
 </html>
